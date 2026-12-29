@@ -1,0 +1,184 @@
+<?xml version="1.0"?>
+<!--
+  Keep the URDF robot name literal.  xacro resolves substitutions on the root
+  element before it visits child <xacro:arg> declarations, so using
+  $(arg model_name) here makes a direct `xacro fixed_rgb_camera.urdf.xacro`
+  invocation fail.  Gazebo's runtime model identity is supplied independently
+  by the placement entity ID.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="gazebo_static_camera">
+  <xacro:arg name="model_name" default="gazebo_static_camera"/>
+  <xacro:arg name="camera_link_frame" default="usb_cam_link"/>
+  <xacro:arg name="optical_frame" default="usb_cam_optical_frame"/>
+  <xacro:arg name="camera_profile" default="world_wide_4k30_110"/>
+  <xacro:arg name="camera_profiles_file" default="../config/world_camera_profiles.yaml"/>
+  <xacro:arg name="media_plugin_filename" default="libxgc_gazebo_media_camera.so"/>
+  <xacro:arg name="media_source_id" default="usb_cam"/>
+  <xacro:arg name="media_rtp_host" default="127.0.0.1"/>
+  <xacro:arg name="media_control_endpoint" default=""/>
+  <xacro:arg name="media_control_target_id" default=""/>
+  <xacro:arg name="media_control_instance_id" default=""/>
+  <xacro:arg name="snapshot_pose_frame_id" default="world"/>
+  <xacro:arg name="publish_encoded_video" default="true"/>
+  <xacro:arg name="encoded_video_topic" default="/xgc/camera/world/video_h264"/>
+  <xacro:arg name="frame_timing_topic" default="/xgc/camera/world/frame_timing"/>
+  <xacro:arg name="camera_info_topic" default="/xgc/camera/world/camera_info"/>
+  <xacro:arg name="stream_info_topic" default="/xgc/camera/world/stream_info"/>
+  <xacro:arg name="encoded_publisher_queue_capacity" default="8"/>
+  <!--
+    "profile" means use the selected atomic parameter group. Explicit placement
+    overrides remain available to CLI callers and tests. The runtime publisher
+    receives matching profile and FOV inputs for CameraInfo metadata.
+  -->
+  <xacro:arg name="media_bitrate" default="profile"/>
+  <xacro:arg name="media_max_bitrate" default="profile"/>
+  <xacro:arg name="media_pacing_bitrate" default="profile"/>
+  <xacro:arg name="media_vbv_buffer_milliseconds" default="profile"/>
+  <xacro:arg name="snapshot_jpeg_quality" default="profile"/>
+  <xacro:arg name="snapshot_jpeg_backend" default="auto"/>
+  <xacro:arg name="width" default="profile"/>
+  <xacro:arg name="height" default="profile"/>
+  <xacro:arg name="fps" default="profile"/>
+  <xacro:arg name="hfov_degrees" default="profile"/>
+  <xacro:arg name="near_clip" default="profile"/>
+  <xacro:arg name="far_clip" default="profile"/>
+  <xacro:arg name="noise_stddev" default="profile"/>
+  <xacro:arg name="static" default="true"/>
+
+  <xacro:property name="profile_document"
+                  value="${xacro.load_yaml(xacro.arg('camera_profiles_file'))}"/>
+  <xacro:property name="profile_name" value="${xacro.arg('camera_profile')}"/>
+  <xacro:property name="profile"
+                  value="${profile_document['profiles'][profile_name]}"/>
+  <xacro:property name="profile_image" value="${profile['image']}"/>
+  <xacro:property name="profile_lens" value="${profile['lens']}"/>
+  <xacro:property name="profile_encoder" value="${profile['encoder']}"/>
+  <xacro:property name="profile_snapshot" value="${profile['snapshot']}"/>
+
+  <xacro:property name="camera_width"
+                  value="${int(profile_image['width_px']) if xacro.arg('width') == 'profile' else int(xacro.arg('width'))}"/>
+  <xacro:property name="camera_height"
+                  value="${int(profile_image['height_px']) if xacro.arg('height') == 'profile' else int(xacro.arg('height'))}"/>
+  <xacro:property name="camera_fps"
+                  value="${float(profile_image['frame_rate_hz']) if xacro.arg('fps') == 'profile' else float(xacro.arg('fps'))}"/>
+  <xacro:property name="camera_hfov"
+                  value="${radians(float(xacro.arg('hfov_degrees'))) if xacro.arg('hfov_degrees') != 'profile' else radians(float(profile_lens['horizontal_fov_degrees']))}"/>
+  <xacro:property name="camera_near_clip"
+                  value="${float(profile_lens['near_clip_m']) if xacro.arg('near_clip') == 'profile' else float(xacro.arg('near_clip'))}"/>
+  <xacro:property name="camera_far_clip"
+                  value="${float(profile_lens['far_clip_m']) if xacro.arg('far_clip') == 'profile' else float(xacro.arg('far_clip'))}"/>
+  <xacro:property name="camera_noise_stddev"
+                  value="${float(profile_lens['gaussian_noise_stddev']) if xacro.arg('noise_stddev') == 'profile' else float(xacro.arg('noise_stddev'))}"/>
+  <xacro:property name="camera_media_bitrate"
+                  value="${int(profile_encoder['average_bitrate_bps']) if xacro.arg('media_bitrate') == 'profile' else int(xacro.arg('media_bitrate'))}"/>
+  <xacro:property name="camera_media_max_bitrate"
+                  value="${int(profile_encoder['maximum_bitrate_bps']) if xacro.arg('media_max_bitrate') == 'profile' else int(xacro.arg('media_max_bitrate'))}"/>
+  <xacro:property name="camera_media_pacing_bitrate"
+                  value="${int(profile_encoder['pacing_bitrate_bps']) if xacro.arg('media_pacing_bitrate') == 'profile' else int(xacro.arg('media_pacing_bitrate'))}"/>
+  <xacro:property name="camera_media_vbv_buffer_milliseconds"
+                  value="${int(profile_encoder['vbv_buffer_ms']) if xacro.arg('media_vbv_buffer_milliseconds') == 'profile' else int(xacro.arg('media_vbv_buffer_milliseconds'))}"/>
+  <xacro:property name="camera_snapshot_jpeg_quality"
+                  value="${int(profile_snapshot['jpeg_quality']) if xacro.arg('snapshot_jpeg_quality') == 'profile' else int(xacro.arg('snapshot_jpeg_quality'))}"/>
+
+  <!-- Compact black camera body: x is the optical/forward axis. -->
+  <xacro:property name="body_depth" value="0.06"/>
+  <xacro:property name="body_side" value="0.14"/>
+  <xacro:property name="lens_length" value="0.035"/>
+  <xacro:property name="lens_radius" value="0.04"/>
+  <xacro:property name="lens_center_x" value="${(body_depth + lens_length) / 2.0}"/>
+  <!-- Pinhole just past the black lens. A sensor at the link origin looks
+       into Gazebo/Black; GCS object-fit:cover then crops the remaining
+       scene ring into a black panel. -->
+  <xacro:property name="optical_origin_x" value="${lens_center_x + lens_length / 2.0 + 0.002}"/>
+
+  <link name="$(arg camera_link_frame)">
+    <inertial>
+      <mass value="0.2"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.0004" ixy="0" ixz="0" iyy="0.0004" iyz="0" izz="0.0004"/>
+    </inertial>
+    <visual>
+      <geometry><box size="${body_depth} ${body_side} ${body_side}"/></geometry>
+      <material name="camera_black"><color rgba="0.02 0.02 0.02 1"/></material>
+    </visual>
+    <visual>
+      <origin xyz="${lens_center_x} 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="${lens_radius}" length="${lens_length}"/></geometry>
+      <material name="camera_black"/>
+    </visual>
+    <collision>
+      <geometry><box size="${body_depth} ${body_side} ${body_side}"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="${lens_center_x} 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="${lens_radius}" length="${lens_length}"/></geometry>
+    </collision>
+  </link>
+
+  <link name="$(arg optical_frame)"/>
+  <joint name="camera_link_to_optical" type="fixed">
+    <parent link="$(arg camera_link_frame)"/>
+    <child link="$(arg optical_frame)"/>
+    <!-- REP-103: camera link x-forward/z-up to optical z-forward/x-right/y-down.
+         Translate to the same pinhole as the Gazebo sensor pose. -->
+    <origin xyz="${optical_origin_x} 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!--
+    Fixed-site default (static:=true): the camera is pinned so it never falls.
+    Movable mode (static:=false, used by the calibration/teleop world): the
+    model stays in the physics engine so native simulation-v1 pose operations can reposition
+    it, while per-link gravity is disabled so it floats in place instead of
+    falling.  A <static>true</static> model is excluded from physics entirely,
+    so physics pose updates cannot move it (and the render never changes).
+  -->
+  <xacro:if value="$(arg static)">
+    <gazebo><static>true</static></gazebo>
+  </xacro:if>
+  <xacro:unless value="$(arg static)">
+    <gazebo reference="$(arg camera_link_frame)"><gravity>false</gravity></gazebo>
+  </xacro:unless>
+
+  <gazebo reference="$(arg camera_link_frame)">
+    <!-- Gazebo Classic does not reliably preserve URDF RGBA colors. -->
+    <material>Gazebo/Black</material>
+    <sensor name="rgb_camera" type="camera">
+      <pose>${optical_origin_x} 0 0 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>${camera_fps}</update_rate>
+      <visualize>false</visualize>
+      <camera>
+        <horizontal_fov>${camera_hfov}</horizontal_fov>
+        <image>
+          <width>${camera_width}</width>
+          <height>${camera_height}</height>
+          <format>R8G8B8</format>
+        </image>
+        <clip><near>${camera_near_clip}</near><far>${camera_far_clip}</far></clip>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>${camera_noise_stddev}</stddev></noise>
+      </camera>
+      <plugin name="xgc_media_camera" filename="$(arg media_plugin_filename)">
+        <sourceId>$(arg media_source_id)</sourceId>
+        <frameId>$(arg optical_frame)</frameId>
+        <rtpHost>$(arg media_rtp_host)</rtpHost>
+        <rtpPort>$(arg media_rtp_port)</rtpPort>
+        <controlEndpoint>$(arg media_control_endpoint)</controlEndpoint>
+        <controlTargetId>$(arg media_control_target_id)</controlTargetId>
+        <controlInstanceId>$(arg media_control_instance_id)</controlInstanceId>
+        <snapshotPoseFrameId>$(arg snapshot_pose_frame_id)</snapshotPoseFrameId>
+        <rosPublishEnabled>$(arg publish_encoded_video)</rosPublishEnabled>
+        <rosVideoTopic>$(arg encoded_video_topic)</rosVideoTopic>
+        <rosFrameTimingTopic>$(arg frame_timing_topic)</rosFrameTimingTopic>
+        <rosCameraInfoTopic>$(arg camera_info_topic)</rosCameraInfoTopic>
+        <rosStreamInfoTopic>$(arg stream_info_topic)</rosStreamInfoTopic>
+        <rosPublisherQueueCapacity>$(arg encoded_publisher_queue_capacity)</rosPublisherQueueCapacity>
+        <bitrate>${camera_media_bitrate}</bitrate>
+        <maxBitrate>${camera_media_max_bitrate}</maxBitrate>
+        <pacingBitrate>${camera_media_pacing_bitrate}</pacingBitrate>
+        <vbvBufferMilliseconds>${camera_media_vbv_buffer_milliseconds}</vbvBufferMilliseconds>
+        <jpegQuality>${camera_snapshot_jpeg_quality}</jpegQuality>
+        <snapshotJpegBackend>$(arg snapshot_jpeg_backend)</snapshotJpegBackend>
+      </plugin>
+    </sensor>
+  </gazebo>
+</robot>

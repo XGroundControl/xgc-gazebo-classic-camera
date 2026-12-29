@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="rviz" default="true"/>
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="gazebo_static_camera_ar"
+        args="-d $(find gazebo_sim_camera)/rviz/camera_ar.rviz" output="screen"/>
+</launch>

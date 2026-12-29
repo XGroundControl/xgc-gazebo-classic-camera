@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Core or the station fixture places this camera before running the contract. -->
+  <arg name="media_control_endpoint"/>
+  <arg name="media_control_target_id"/>
+  <arg name="media_rtp_port"/>
+  <arg name="python_executable"/>
+  <include file="$(find gazebo_sim_camera)/launch/static_camera.launch">
+    <arg name="media_control_endpoint" value="$(arg media_control_endpoint)"/>
+    <arg name="media_control_target_id" value="$(arg media_control_target_id)"/>
+    <arg name="python_executable" value="$(arg python_executable)"/>
+    <arg name="model_name" value="gazebo_static_camera_contract"/>
+    <arg name="camera_link_frame" value="contract_camera_link"/>
+    <arg name="optical_frame" value="contract_camera_optical_frame"/>
+    <arg name="camera_profile" value="world_wide_4k30_110"/>
+    <arg name="media_source_id" value="contract_camera"/>
+    <arg name="parent_frame" value="map"/>
+    <arg name="mode" value="truth"/>
+    <arg name="publish_truth_tf" value="true"/>
+  </include>
+  <test test-name="static_camera_contract" pkg="gazebo_sim_camera"
+        type="camera_contract_test.py" time-limit="180">
+    <param name="control_socket" value="$(arg media_control_endpoint)"/>
+    <param name="source_id" value="contract_camera"/>
+    <param name="rtp_host" value="127.0.0.1"/>
+    <param name="rtp_port" value="$(arg media_rtp_port)"/>
+    <param name="frame_id" value="contract_camera_optical_frame"/>
+    <param name="parent_frame" value="map"/>
+    <param name="width" value="3840"/>
+    <param name="height" value="2160"/>
+    <param name="fps" value="30.0"/>
+    <param name="hfov" value="1.9198621771937625"/>
+    <param name="stream_info_topic" value="/xgc/test/camera/stream_info"/>
+    <param name="video_topic" value="/xgc/test/camera/video_h264"/>
+    <param name="frame_timing_topic" value="/xgc/test/camera/frame_timing"/>
+    <param name="camera_info_topic" value="/xgc/camera/world/camera_info"/>
+    <!-- GPU-backed validation overrides this to exercise live encoded frames. -->
+    <param name="expect_encoded_frames" value="false"/>
+  </test>
+</launch>

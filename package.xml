@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>gazebo_sim_camera</name>
+  <version>1.0.0</version>
+  <description>Independent fixed-site GPU-rendered H264 camera source and calibration scenes for Gazebo Classic.</description>
+  <maintainer email="apt@xgroundcontrol.com">XGroundControl Maintainers</maintainer>
+  <license>MIT</license>
+  <license>BSD-3-Clause</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <build_depend>gazebo_dev</build_depend>
+  <build_depend>libjpeg-dev</build_depend>
+  <build_depend>libjsoncpp-dev</build_depend>
+  <build_depend>libxgc-xrpc-dev</build_depend>
+  <exec_depend>libxgc-xrpc3</exec_depend>
+  <build_depend>libgl1-mesa-dev</build_depend>
+  <build_depend>libglew-dev</build_depend>
+  <depend>foxglove_msgs</depend>
+  <depend>roscpp</depend>
+  <depend>xgc_camera_msgs</depend>
+  <depend>xgc2_gazebo_scene</depend>
+  <exec_depend>rospy</exec_depend>
+  <depend>sensor_msgs</depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>tf</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>python3-xgc-camera-contract</exec_depend>
+  <exec_depend>xgc_camera_ros1</exec_depend>
+  <exec_depend>roslaunch</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend version_gte="0.2.1">python3-xgc-xrpc</exec_depend>
+  <test_depend>python3-numpy</test_depend>
+  <test_depend>rostest</test_depend>
+  <test_depend>python3-nose</test_depend>
+
+</package>

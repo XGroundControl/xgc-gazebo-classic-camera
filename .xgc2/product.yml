@@ -1,0 +1,73 @@
+schema: xgc2.product.v1
+id: xgc-gazebo-classic-camera
+name: Gazebo Classic Camera
+version: 0.1.0-38
+kind: ros1-apt
+summary: GPU-rendered world camera for Gazebo Classic 11 and ROS Noetic.
+ros:
+  distro: noetic
+  packages:
+  - gazebo_sim_camera
+apt:
+  depends:
+  - libgl1
+  - libglew2.1
+  - libjpeg8
+  - python3-yaml
+  - python3-xgc-xrpc (>= 0.2.1-9~focal)
+  - ros-noetic-foxglove-msgs
+  - ros-noetic-roscpp
+  - ros-noetic-xgc-gazebo-scene (>= 1.5.0-16)
+  - ros-noetic-rospy
+  - ros-noetic-roslaunch
+  - ros-noetic-std-msgs
+  - ros-noetic-sensor-msgs
+  - ros-noetic-geometry-msgs
+  - ros-noetic-tf2-msgs
+  - ros-noetic-tf
+  - ros-noetic-xacro
+  - ros-noetic-xgc-camera-msgs (>= 2.0.0-4)
+  - python3-xgc-camera-contract (>= 1.0.0-3)
+  - ros-noetic-xgc-camera-context (>= 1.0.0-3)
+  - libxgc-xrpc3 (>= 0.2.1-9~focal)
+  distribution: focal
+  install:
+  - ros-noetic-xgc-gazebo-sim-camera
+  package_architectures:
+    ros-noetic-xgc-gazebo-sim-camera:
+    - amd64
+    - arm64
+  packages:
+  - ros-noetic-xgc-gazebo-sim-camera
+usage:
+  install: sudo apt install ros-noetic-xgc-gazebo-sim-camera
+  notes: |
+    Use one camera socket per Gazebo server.
+    Install RViz separately for the optional overlay.
+  smoke_test: /opt/ros/noetic/lib/gazebo_sim_camera/place_world_camera --help
+ownership:
+  paths:
+  - /opt/ros/noetic/share/gazebo_sim_camera
+  - /opt/ros/noetic/lib/gazebo_sim_camera
+  - /opt/ros/noetic/lib/gazebo_sim_camera/place_world_camera
+  - /opt/ros/noetic/lib/libxgc_gazebo_media_camera.so
+  - /usr/share/xgc2/process-definitions/gazebo-static-camera.json
+release:
+  apt_versions:
+    focal: 0.1.0-38
+  ci_workflow: ci.yml
+  dependency_policy:
+    xgc-camera-context-ros1: verify
+    xgc-camera-contract: verify
+    xgc-gazebo-classic-scenes: verify
+    xgc-ros-msgs: rebuild
+    xgc-xrpc: verify
+  ref: main
+  repository: XGroundControl/xgc-gazebo-classic-camera
+  requires:
+  - xgc-xrpc
+  - xgc-ros-msgs
+  - xgc-camera-contract
+  - xgc-camera-context-ros1
+  - xgc-gazebo-classic-scenes
+  workflow: release.yml
